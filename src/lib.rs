@@ -12,9 +12,9 @@ pub use event::{Event, Terminal};
 pub use misc::{clear_buffer_button, run_button, status_bar};
 
 use iced::{
-    Widget,
+    Element,
     alignment::{Horizontal, Vertical},
-    widget::{column, container, row, space},
+    widget::{Column, column, container, row, space,},
 };
 
 /// Create CommandRunner instance
@@ -56,7 +56,7 @@ pub fn terminal_container<'a, Message, W>(
     on_update: impl Fn(event::Event) -> Message + 'a,
     execute: W,
     clear_buffer: W,
-) -> impl Widget<Message> + 'a
+) -> container::Container<'a, Column<Element<'a, Message>>>
 where
     Message: Clone + 'a,
     W: iced::Widget<Message> + 'a,
