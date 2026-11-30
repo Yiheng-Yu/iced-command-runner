@@ -1,10 +1,9 @@
 use iced::futures::{channel::mpsc, sink::SinkExt};
 use std::process::Stdio;
-use tokio::io::{AsyncReadExt, AsyncBufReadExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 use tokio::process::Command;
 
 use crate::event::{Event, Terminal};
-
 
 /// controls how data gets streamed
 /// StreamMode::Line: Stream output line by line
@@ -16,7 +15,7 @@ pub enum StreamMode {
     /// before sending to the CommandRunner instance.
     /// Only used when self.mode is StreamMode::Line
     /// Default: 256
-    Buffer(usize)
+    Buffer(usize),
 }
 
 impl Default for StreamMode {
@@ -24,7 +23,6 @@ impl Default for StreamMode {
         Self::Buffer(256)
     }
 }
-
 
 // ==============================================================================
 // Command execution
@@ -47,9 +45,7 @@ impl Argument {
 
 pub async fn run_command(to_run: Argument, messenger: mpsc::Sender<Event>, mode: StreamMode) {
     match mode {
-        StreamMode::Line => {
-            run_command_stream_by_line(to_run, messenger).await
-        }
+        StreamMode::Line => run_command_stream_by_line(to_run, messenger).await,
         StreamMode::Buffer(buffer_size) => {
             let buffer_size = buffer_size.clone();
             run_command_stream_by_buffer(to_run, buffer_size, messenger).await
@@ -58,7 +54,11 @@ pub async fn run_command(to_run: Argument, messenger: mpsc::Sender<Event>, mode:
 }
 
 /// running terminal command and stream the output via `messenger`
-pub async fn run_command_stream_by_buffer(to_run: Argument, channel_buffer_size: usize, messenger: mpsc::Sender<Event>) {
+pub async fn run_command_stream_by_buffer(
+    to_run: Argument,
+    channel_buffer_size: usize,
+    messenger: mpsc::Sender<Event>,
+) {
     let mut messenger = messenger.clone();
     let child = Command::new(&to_run.program)
         .args(&to_run.args)
@@ -205,7 +205,6 @@ pub async fn run_command_stream_by_line(to_run: Argument, messenger: mpsc::Sende
 
     let mut stdout_buf = String::new();
     let mut stderr_buf = String::new();
-
 
     // unsure if there were any other better ways of doing this, but,,this took me so bloddy long time,,,
     let mut stdout_done = false;

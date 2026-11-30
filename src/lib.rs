@@ -14,7 +14,7 @@ pub use misc::{clear_buffer_button, run_button, status_bar};
 use iced::{
     Element,
     alignment::{Horizontal, Vertical},
-    widget::{Column, column, container, row, space,},
+    widget::{Column, column, container, row, space},
 };
 
 /// Create CommandRunner instance
@@ -67,8 +67,7 @@ where
     let execute_button_mapper = on_update.clone();
     let clear_buffer_mapper = on_update.clone();
 
-    let terminal_window =
-        runner.crate_view(move |event| (terminal_view_mapper)(event));
+    let terminal_window = runner.crate_view(move |event| (terminal_view_mapper)(event));
 
     let execute = run_button(
         container(execute).align_x(Horizontal::Center),
@@ -92,8 +91,7 @@ where
 
     let status = status_bar::<Message>(&runner.status);
 
-    let stacked = column![buttons, terminal_window, status]
-        .spacing(5.0);
+    let stacked = column![buttons, terminal_window, status].spacing(5.0);
 
     container(stacked)
 }

@@ -45,8 +45,7 @@ impl Terminal {
 
     pub(crate) fn text_mut(&mut self) -> &mut String {
         match self {
-            Terminal::StdIn(s) | Terminal::StdOut(s)
-            | Terminal::StdErr(s) | Terminal::Error(s) => s,
+            Terminal::StdIn(s) | Terminal::StdOut(s) | Terminal::StdErr(s) | Terminal::Error(s) => s,
         }
     }
 

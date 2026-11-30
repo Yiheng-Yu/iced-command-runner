@@ -1,11 +1,7 @@
 /// Collection of useful widgets for doing terminal stuff
 use crate::{command_runner::Status, event::Event};
 use iced::{
-    Background, 
-    Length, 
-    Theme, 
-    Widget, 
-    font, 
+    Background, Length, Theme, Widget, font,
     widget::{button, container, text},
 };
 use iced_core::text::Wrapping;
@@ -23,10 +19,7 @@ where
     W: iced::Widget<Message> + 'a,
 {
     button(content)
-        .on_press_maybe(
-            (!Status::is_running(runner_status))
-                .then(|| on_press(Event::Execute))
-        )
+        .on_press_maybe((!Status::is_running(runner_status)).then(|| on_press(Event::Execute)))
         .style(button::primary)
 }
 
@@ -52,18 +45,12 @@ where
 }
 
 /// A bar showing current status of command execution
-pub fn status_bar<'a, Message>(
-    runner_status: &Status,
-) -> impl Widget<Message> + 'a
+pub fn status_bar<'a, Message>(runner_status: &Status) -> impl Widget<Message> + 'a
 where
     Message: 'a + Clone,
 {
     let (message, italic, strong) = match runner_status {
-        Status::Failed(error) => (
-            format!("Failed due to the following error: {error}"),
-            true,
-            false,
-        ),
+        Status::Failed(error) => (format!("Failed due to the following error: {error}"), true, false),
         Status::Running => ("Running".to_string(), true, false),
         Status::Initialize => ("Initializing".to_string(), false, false),
         Status::Idle => ("Ready".to_string(), false, true),

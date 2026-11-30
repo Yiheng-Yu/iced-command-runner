@@ -1,31 +1,21 @@
-use crate::{ Argument, event::{ Event, Terminal }, run_command, StreamMode };
+use crate::{
+    Argument, StreamMode,
+    event::{Event, Terminal},
+    run_command,
+};
 
 // rustfmt::skip
 use iced::widget::text_editor; /* rustfmt::skip  <- formatter would auto iced::widget::text_editor{self,}, which imported text_editor as a file instead of a function */
 use iced::{
-    Background,
-    Color,
-    Element,
-    Length,
-    Pixels,
-    Task,
-    Widget,
+    Background, Color, Element, Length, Pixels, Task, Widget,
     border::Border,
-    font::{ Family, Font, Stretch, Style as FontStyle, Weight },
+    font::{Family, Font, Stretch, Style as FontStyle, Weight},
     stream::channel,
     theme::Theme,
-    widget::{
-        container,
-        scrollable,
-        text,
-        text::LineHeight,
-        text_editor::Content,
-        void,
-    },
+    widget::{container, scrollable, text, text::LineHeight, text_editor::Content, void},
 };
 use log::warn;
-use std::cmp::{ max, min };
-
+use std::cmp::{max, min};
 
 /// Command execution status
 #[derive(Clone, PartialEq, Debug)]
@@ -93,10 +83,7 @@ impl CommandRunner {
     /// let runner = CommandRunner::new("echo", ["hiii"])
     /// .text_size(13.0);
     /// ```
-    pub fn new(
-        command: impl Into<String>,
-        args: impl IntoIterator<Item = impl Into<String>>
-    ) -> Self {
+    pub fn new(command: impl Into<String>, args: impl IntoIterator<Item = impl Into<String>>) -> Self {
         Self {
             command: Argument::new(command, args),
             buffer: Vec::new(),
@@ -140,11 +127,9 @@ impl CommandRunner {
     // Drawing
     // ------------------------------------------------------------------
     /// Crates a mocked terminal window to display message received in `self.buffer`
-    pub fn crate_view<'a, Message>(
-        &'a self,
-        on_update: impl (Fn(Event) -> Message) + 'a
-    ) -> Element<'a, Message>
-        where Message: Clone + 'a
+    pub fn crate_view<'a, Message>(&'a self, on_update: impl (Fn(Event) -> Message) + 'a) -> Element<'a, Message>
+    where
+        Message: Clone + 'a,
     {
         if self.style.selectable_text {
             selectable_terminal_window(self, on_update)
@@ -157,7 +142,12 @@ impl CommandRunner {
     // Updating internal states
     // ------------------------------------------------------------------
     fn format_command(&self) -> String {
-        format!("{} {} {}\n", self.style.prompt, self.command.program, self.command.args.join(" "))
+        format!(
+            "{} {} {}\n",
+            self.style.prompt,
+            self.command.program,
+            self.command.args.join(" ")
+        )
     }
 
     fn update_editor_content(&mut self) {
@@ -169,7 +159,8 @@ impl CommandRunner {
             text.push_str(msg.as_str());
         }
         self.content = Content::with_text(&text);
-        self.content.perform(text_editor::Action::Move(text_editor::Motion::DocumentEnd));
+        self.content
+            .perform(text_editor::Action::Move(text_editor::Motion::DocumentEnd));
     }
 
     fn push_to_buffer(&mut self, to_push: Terminal) {
@@ -220,7 +211,10 @@ impl CommandRunner {
             Event::Execute => {
                 if !self.is_running() {
                     self.status = Status::Initialize;
-                    self.push_to_buffer(Terminal::StdIn(self.format_command()));
+                    if self.style.include_args {
+                        self.push_to_buffer(Terminal::StdIn(self.format_command()));
+                    }
+
                     self.create_stream()
                 } else {
                     // Techanically for most cases it's okay, it's just that for now
@@ -290,10 +284,7 @@ impl CommandRunner {
     /// let task = runner.update(Event::Execute);
     /// ```
     pub fn set_args(&mut self, args: impl IntoIterator<Item = impl Into<String>>) {
-        let new_argument = args
-            .into_iter()
-            .map(|s| s.into())
-            .collect::<Vec<String>>();
+        let new_argument = args.into_iter().map(|s| s.into()).collect::<Vec<String>>();
         self.command.args = new_argument;
     }
 
@@ -306,7 +297,7 @@ impl CommandRunner {
         self.mode = StreamMode::Line;
         self
     }
-    
+
     /// stream data by filling the buffer
     /// /// calling tokio BufReader::read at the backend
     pub fn stream_mode_buffer(mut self, size: usize) -> Self {
@@ -335,46 +326,81 @@ impl CommandRunner {
         }
     }
 
+    /// Toggle on/ off to include/ exclude commands itself.
+    /// default `true`
+    ///
+    /// # Example
+    ///
+    /// For command `echo` and args `"Hello"`, setting this to `true` would print something like:
+    ///
+    /// ```bash
+    /// > echo "Hello"
+    /// Hello
+    /// ```
+    ///
+    /// And setting this to `false` would print something like:
+    ///
+    /// ```bash
+    /// Hello
+    /// ```
+    pub fn include_args(mut self, include_args: bool) -> Self {
+        self.style.include_args = include_args;
+        self
+    }
+
+    /// shell prompt, i.e., the `>>>` thingy in python, the `username@location:` thingy in bash
     pub fn prompt(mut self, prompt: impl Into<String>) -> Self {
         self.style.prompt = prompt.into();
         self
     }
 
+    /// background colour for the terminal window
     pub fn background(mut self, background_fn: fn(&Theme) -> Background) -> Self {
         self.style.background = background_fn.into();
         self
     }
 
+    /// toggle on/ off for rendering selectable/ non-selectable terminal window
+    /// because currently rendered iced::widget::text is not selectable,
+    /// uses text_editor widget instead when selectable_text as 'true'
     pub fn selectable_text(mut self, is_selectable: bool) -> Self {
         self.style.selectable_text = is_selectable;
         self
     }
 
+    /// widget border when CommandRunner.status is Status::Idle (ready to run)
     pub fn border_idle(mut self, border_fn: fn(&Theme) -> Border) -> Self {
         self.style.border_idle = border_fn.into();
         self
     }
 
+    /// widget border when CommandRunner is running commands
     pub fn border_running(mut self, border_fn: fn(&Theme) -> Border) -> Self {
         self.style.border_running = border_fn.into();
         self
     }
 
+    /// widget border when command exited with error
     pub fn border_error(mut self, border_fn: fn(&Theme) -> Border) -> Self {
         self.style.border_error = border_fn.into();
         self
     }
 
+    /// Default font for the terminal window
+    ///
+    /// default iced::font::Family::Monospace
     pub fn font(mut self, font: Font) -> Self {
         self.style.font = font;
         self
     }
 
+    /// terminal text size, default: 12.0
     pub fn text_size(mut self, text_size: f32) -> Self {
         self.style.text_size = text_size;
         self
     }
 
+    /// Line height, same as iced::LineHeight::default()
     pub fn line_height(mut self, line_height: impl Into<LineHeight>) -> Self {
         self.style.line_height = line_height.into();
         self
@@ -411,10 +437,32 @@ impl CommandRunner {
 pub struct Style {
     /// shell prompt, i.e., the `>>>` thingy in python, the `username@location:` thingy in bash
     pub prompt: String,
+
+    /// Toggle on/ off to include/ exclude commands itself.
+    /// default `true`
+    ///
+    /// # Example
+    ///
+    /// For command `echo` and args `"Hello"`, setting this to `true` would print something like:
+    ///
+    /// ```bash
+    /// > echo "Hello"
+    /// Hello
+    /// ```
+    ///
+    /// And setting this to `false` would print something like:
+    ///
+    /// ```bash
+    /// Hello
+    /// ```
+    pub include_args: bool,
+
     /// terminal text size, default: 12.0
     pub text_size: f32,
+
     /// Line height, same as iced::LineHeight::default()
     pub line_height: LineHeight,
+
     /// Max number of lines to display in the screen before starting to scroll,
     /// this also sets max_height of the terminal window.
     pub max_lines: usize,
@@ -426,6 +474,7 @@ pub struct Style {
 
     /// width of the terminal window
     pub width: Length,
+
     /// background colour for the terminal window
     pub background: fn(&Theme) -> Background,
 
@@ -436,10 +485,13 @@ pub struct Style {
 
     /// widget border when CommandRunner.status is Status::Idle (ready to run)
     pub border_idle: fn(&Theme) -> Border,
+
     /// widget border when CommandRunner is running commands
     pub border_running: fn(&Theme) -> Border,
+
     /// widget border when command exited with error
     pub border_error: fn(&Theme) -> Border,
+
     /// default iced::font::Family::Monospace
     pub font: Font,
 }
@@ -448,6 +500,7 @@ impl Default for Style {
     fn default() -> Self {
         Self {
             prompt: " >".to_string(),
+            include_args: true,
             width: Length::Fill,
             max_lines: 12,
             min_lines: 3,
@@ -504,9 +557,10 @@ impl Style {
 
 pub fn selectable_terminal_window<'a, Message>(
     runner: &'a CommandRunner,
-    on_update: impl (Fn(Event) -> Message) + 'a
+    on_update: impl (Fn(Event) -> Message) + 'a,
 ) -> Element<'a, Message>
-    where Message: Clone + 'a
+where
+    Message: Clone + 'a,
 {
     if runner.buffer.is_empty() && runner.style.min_lines == 0 {
         return void().boxed();
@@ -558,7 +612,8 @@ pub fn selectable_terminal_window<'a, Message>(
 }
 
 pub fn plain_terminal_window<'a, Message>(runner: &'a CommandRunner) -> Element<'a, Message>
-    where Message: Clone + 'a
+where
+    Message: Clone + 'a,
 {
     if runner.buffer.len() == 0 && runner.style.min_lines == 0 {
         return iced::widget::space().height(0.0).boxed();
@@ -602,25 +657,26 @@ pub fn plain_terminal_window<'a, Message>(runner: &'a CommandRunner) -> Element<
         let n_lines = min(n_lines, runner.style.max_lines);
         let max_height = runner.style.calc_height(n_lines);
         // TODO: ADD SCROLLABLE STYLING OPTIONS TO THE STYLE STRUCT
-        scrollable::Scrollable
-            ::with_direction(content, scrollable::Direction::Both {
+        scrollable::Scrollable::with_direction(
+            content,
+            scrollable::Direction::Both {
                 vertical: scrollable::Scrollbar::default().margin(0.0),
                 horizontal: scrollable::Scrollbar::default().margin(0.0),
-            })
-            .height(max_height)
-            .width(Length::Fill)
-            .auto_scroll(true)
-            .anchor_bottom()
+            },
+        )
+        .height(max_height)
+        .width(Length::Fill)
+        .auto_scroll(true)
+        .anchor_bottom()
     } else {
         let max_height = runner.style.calc_height(current_buffer_size);
-        scrollable::Scrollable
-            ::with_direction(
-                content,
-                scrollable::Direction::Horizontal(scrollable::Scrollbar::default().margin(0.0))
-            )
-            .height(max_height)
-            .width(Length::Fill)
-            .auto_scroll(false)
+        scrollable::Scrollable::with_direction(
+            content,
+            scrollable::Direction::Horizontal(scrollable::Scrollbar::default().margin(0.0)),
+        )
+        .height(max_height)
+        .width(Length::Fill)
+        .auto_scroll(false)
     };
 
     container(content)
@@ -651,9 +707,7 @@ mod tests {
     fn test_terminal_views() {
         let runner = CommandRunner::new("echo", ["hello!"]);
         let _: Element<'_, Event> = runner.crate_view(|event| event);
-        let _: Element<'_, Event> = crate::terminal_container(
-            &runner, |event| event, "Run", "Clear",
-        ).boxed();
+        let _: Element<'_, Event> = crate::terminal_container(&runner, |event| event, "Run", "Clear").boxed();
         let runner = runner.selectable_text(false);
         let _: Element<'_, Event> = runner.crate_view(|event| event);
     }
@@ -678,10 +732,13 @@ mod tests {
         for chunk in ["\rProgress: ", "0%", "\r", "Progress: 100%", "\r", "\nNext", " line\n"] {
             runner.push_to_buffer(Terminal::StdOut(chunk.into()));
         }
-        assert_eq!(runner.buffer, vec![
-            Terminal::StdOut("Progress: 100%\n".into()),
-            Terminal::StdOut("Next line\n".into()),
-        ]);
+        assert_eq!(
+            runner.buffer,
+            vec![
+                Terminal::StdOut("Progress: 100%\n".into()),
+                Terminal::StdOut("Next line\n".into()),
+            ]
+        );
         let _ = runner.update(Event::ClearBuffer);
         runner.push_to_buffer(Terminal::StdOut("fresh".into()));
         assert_eq!(runner.buffer, vec![Terminal::StdOut("fresh".into())]);
