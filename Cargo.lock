@@ -1038,7 +1038,7 @@ dependencies = [
 
 [[package]]
 name = "iced_command_runner"
-version = "0.3.75-dev"
+version = "0.3.76-dev"
 dependencies = [
  "futures",
  "iced",
