@@ -65,10 +65,10 @@ pub struct CommandRunner {
     pub buffer: Vec<Terminal>,
     /// current status i.e., running, idle etc.,
     pub status: Status,
-
-    mode: StreamMode,
     /// style configurations. Check iced_command_runner::Style for more details
-    style: Style,
+    pub style: Style,
+    /// how data gets streamed: as a whole chunk or stream outputs line by line (separated by line breaks)
+    mode: StreamMode,
     /// used for iced text_editor widget, for displaying seleectable texts
     content: Content,
     // The current output line is independent of the user's editor cursor.
